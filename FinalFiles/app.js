@@ -2,6 +2,8 @@ const $ = (s) => document.querySelector(s);
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let pin = localStorage.getItem("tt-pin") || "";
 let entries = [];
+let loaded = false;
+let pickedYear = null; // null means the current year
 let weekStart = startOfWeek(new Date());
 
 /* ---------- helpers ---------- */
@@ -50,8 +52,9 @@ async function load() {
     comm: +e.commission,
     tips: +e.venmo + +e.cash,
   }));
+  loaded = true;
   render();
-  checkExisting();
+  syncForm();
 }
 
 /* ---------- views ---------- */
@@ -76,24 +79,48 @@ const status = (msg, bad) => {
 };
 const todayIso = () => iso(new Date());
 
+const clearAmounts = () =>
+  form.querySelectorAll("input[type=number]").forEach((i) => (i.value = ""));
+
+let defaultDate = todayIso(); // the "today" the form last defaulted to
+let dirty = false; // amounts typed but not saved yet
+let filled = false; // amounts came from a saved day
+
 function resetDate() {
-  $("#date").value = todayIso();
-  checkExisting();
+  defaultDate = todayIso();
+  $("#date").value = defaultDate;
+  syncForm();
 }
 form.addEventListener("reset", () => {
   status("");
+  dirty = filled = false;
   setTimeout(resetDate);
 });
+form.querySelectorAll("input[type=number]").forEach((i) =>
+  i.addEventListener("input", () => {
+    dirty = true;
+  }),
+);
 
-function checkExisting() {
+// Match the form to the chosen date. A saved day always shows its saved
+// amounts, so saving again can't silently blank them out.
+function syncForm() {
   const e = entries.find((x) => x.date === $("#date").value);
   $("#existing-note").hidden = !e;
   $("#delete-btn").hidden = !e;
-  return e;
+  if (e) {
+    if (dirty) status("Showing the amounts already saved for this day.");
+    fillForm(e);
+    filled = true;
+    dirty = false;
+  } else if (filled) {
+    clearAmounts();
+    filled = dirty = false;
+  }
 }
 $("#date").addEventListener("change", () => {
-  const e = checkExisting();
-  if (e) fillForm(e);
+  status("");
+  syncForm();
 });
 function fillForm(e) {
   $("#venmo-tips").value = e.venmo || "";
@@ -101,11 +128,31 @@ function fillForm(e) {
   $("#commission").value = e.comm || "";
 }
 
+// A phone can keep this tab open for days, so move to the new day on return.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || defaultDate === todayIso()) return;
+  const oldWeek = startOfWeek(new Date(defaultDate + "T00:00:00"));
+  if (iso(weekStart) === iso(oldWeek)) weekStart = startOfWeek(new Date());
+  if (!dirty && $("#date").value === defaultDate) {
+    status("");
+    resetDate();
+  }
+  render();
+});
+
 form.addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const btn = form.querySelector("[type=submit]");
   btn.disabled = true;
   try {
+    if (!loaded) {
+      // Without the saved days we can't tell if this would overwrite one.
+      await load();
+      if (filled) {
+        btn.disabled = false;
+        return;
+      }
+    }
     await api("save", {
       date: $("#date").value,
       venmo: $("#venmo-tips").value || 0,
@@ -113,9 +160,9 @@ form.addEventListener("submit", async (ev) => {
       commission: $("#commission").value || 0,
     });
     const saved = $("#date").value;
+    dirty = false;
     await load();
     status(`Saved ${fmt(new Date(saved + "T00:00:00"))}.`);
-    form.querySelectorAll("input[type=number]").forEach((i) => (i.value = ""));
   } catch (e) {
     status(e.message, true);
   }
@@ -126,7 +173,7 @@ $("#delete-btn").addEventListener("click", async () => {
   if (!confirm("Delete this day?")) return;
   try {
     await api("delete", { date: $("#date").value });
-    form.querySelectorAll("input[type=number]").forEach((i) => (i.value = ""));
+    dirty = false;
     await load();
     status("Day deleted.");
   } catch (e) {
@@ -143,12 +190,17 @@ $("#next-week").onclick = () => {
   weekStart.setDate(weekStart.getDate() + 7);
   render();
 };
+$("#year-select").addEventListener("change", (e) => {
+  pickedYear = e.target.value;
+  render();
+});
 $("#week-body").addEventListener("click", (e) => {
   const tr = e.target.closest("tr[data-date]");
   if (!tr) return;
   $("#date").value = tr.dataset.date;
-  fillForm(entries.find((x) => x.date === tr.dataset.date));
-  checkExisting();
+  dirty = false;
+  status("");
+  syncForm();
   showView("form");
 });
 
@@ -182,11 +234,18 @@ function render() {
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
     .join("");
 
-  const year = String(new Date().getFullYear());
+  const thisYear = String(new Date().getFullYear());
+  const years = [
+    ...new Set([thisYear, ...entries.map((e) => e.date.slice(0, 4))]),
+  ].sort().reverse();
+  const year = years.includes(pickedYear) ? pickedYear : thisYear;
+  $("#year-select").innerHTML = years
+    .map((y) => `<option${y === year ? " selected" : ""}>${y}</option>`)
+    .join("");
   const all = sum(entries),
     yr = sum(entries.filter((e) => e.date.startsWith(year)));
   $("#totals-body").innerHTML =
-    `<tr><td>This year</td><td>${money(yr.tips)}</td><td>${money(yr.comm)}</td></tr>` +
+    `<tr><td>${year}</td><td>${money(yr.tips)}</td><td>${money(yr.comm)}</td></tr>` +
     `<tr><td>All time</td><td>${money(all.tips)}</td><td>${money(all.comm)}</td></tr>`;
 }
 

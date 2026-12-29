@@ -1,11 +1,11 @@
 <!-- Tip Tracker
  @author: Ethan Borror
- @version: 2.1
+ @version: 2.2
 
  Two views, switched with the buttons at the top (form is shown first):
    1. Form  - daily Venmo tips, cash tips, commission, date
    2. Table - week-by-week breakdown (weekly tips and commission)
-              plus all-time and this-year totals.
+              plus all-time totals and totals for a chosen year.
  Data is stored in MySQL through api.php.
 -->
 <!doctype html>
@@ -34,7 +34,8 @@
             <label for="date">Date</label>
             <input type="date" id="date" required />
             <p id="existing-note" class="note" hidden>
-              You already saved this day. Submitting will replace it.
+              You already saved this day. To change it, enter the new totals for
+              the day and save.
             </p>
           </div>
           <div class="form-group">
@@ -126,7 +127,10 @@
         </div>
 
         <div class="card">
-          <h2>Totals</h2>
+          <div class="card-head">
+            <h2>Totals</h2>
+            <select id="year-select" aria-label="Year"></select>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>

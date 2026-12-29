@@ -218,6 +218,27 @@ input:focus-visible {
   font-size: 1.1rem;
   margin-bottom: 0.75rem;
 }
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.card-head h2 {
+  margin-bottom: 0;
+}
+select {
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  font-size: 16px; /* stops iOS from zooming in on focus */
+  color: var(--text-primary);
+  background: #fff;
+  border: 1px solid var(--dark-border);
+  border-radius: 6px;
+}
+select:focus-visible {
+  outline: 2px solid var(--accent-dark);
+}
 .week-nav {
   display: flex;
   align-items: center;

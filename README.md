@@ -7,7 +7,7 @@ A small, mobile-friendly website for logging daily tips and commission and seein
 - Log Venmo tips, cash tips, and commission for each day
 - Edit or delete any saved day
 - Browse a week at a time, Monday to Sunday, with weekly totals
-- See this-year and all-time totals for tips and commission
+- See all-time totals, or pick a year, for tips and commission
 - PIN protected; each device remembers the PIN after it is entered once
 
 ## Built with

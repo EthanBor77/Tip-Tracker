@@ -24,6 +24,7 @@ Tip Tracker: a single-user site for logging daily tips and commission, used most
 - The `entries` table has one row per day, keyed by `work_date`. Saving an existing date replaces the whole row.
 - `CREATE TABLE IF NOT EXISTS` runs on every request, but it will not alter an existing table. A new column also needs a manual `ALTER TABLE` on the live database.
 - `app.js` loads every entry once, then computes weekly and yearly totals in the browser. It calls `load()` again after each save or delete.
+- `syncForm()` keeps the form matched to the chosen date: a saved day always shows its saved amounts, because saving replaces the whole row. Call it after changing the date or `entries`.
 - "Tips" means Venmo plus cash. Commission is always reported separately.
 
 ## Gotchas
