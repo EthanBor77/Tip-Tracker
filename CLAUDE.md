@@ -22,7 +22,8 @@ The live PIN is a Cloudflare secret named `PIN`; the local one is in `.dev.vars`
 ## How it works
 
 - All requests are `POST /api` with a JSON body of `{action, pin, ...}`. Actions are `list`, `save`, and `delete`. Errors return `{error}` with an HTTP status.
-- The Worker applies the per-IP rate limit, then checks the PIN on every request. On a 401, `api()` in `app.js` prompts for the PIN, stores it in localStorage as `tt-pin`, and retries.
+- The Worker runs before static files (`run_worker_first`) so it can redirect `http://` to `https://`, except on localhost. It then serves `public/` through the `ASSETS` binding.
+- For `/api`, the Worker applies the per-IP rate limit, then checks the PIN on every request. On a 401, `api()` in `app.js` prompts for the PIN, stores it in localStorage as `tt-pin`, and retries.
 - The `entries` table has one row per day, keyed by `work_date`. Saving an existing date replaces the whole row.
 - `schema.sql` only creates the table. A new column also needs an `ALTER TABLE` run against the live database.
 - `app.js` loads every entry once, then computes weekly and yearly totals in the browser. It calls `load()` again after each save or delete.

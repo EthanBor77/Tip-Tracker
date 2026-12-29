@@ -1,4 +1,4 @@
-// Handles POST /api. Cloudflare serves the files in public/ before this runs.
+// Runs on every request: forces HTTPS, answers /api, and serves public/.
 const out = (data, status = 200) => Response.json(data, { status });
 
 async function samePin(a, b) {
@@ -17,9 +17,21 @@ function validDate(s) {
   return !isNaN(d) && d.toISOString().startsWith(s);
 }
 
+const isLocal = (host) => host === "localhost" || host === "127.0.0.1";
+
 async function handle(request, env) {
-  if (new URL(request.url).pathname !== "/api")
-    return out({ error: "Not found" }, 404);
+  const url = new URL(request.url);
+  if (url.protocol === "http:" && !isLocal(url.hostname)) {
+    url.protocol = "https:";
+    return Response.redirect(url.href, 308);
+  }
+  if (url.pathname !== "/api") {
+    const page = await env.ASSETS.fetch(request);
+    const res = new Response(page.body, page);
+    // Tells the browser to use HTTPS by itself from now on.
+    res.headers.set("Strict-Transport-Security", "max-age=31536000");
+    return res;
+  }
   if (request.method !== "POST") return out({ error: "Use POST" }, 405);
   if (!env.PIN) return out({ error: "The PIN is not set up yet" }, 500);
 
