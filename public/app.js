@@ -26,7 +26,7 @@ function sum(list) {
 }
 
 async function api(action, data = {}) {
-  const res = await fetch("api.php", {
+  const res = await fetch("/api", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, pin, ...data }),

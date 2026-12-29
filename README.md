@@ -12,50 +12,66 @@ A small, mobile-friendly website for logging daily tips and commission and seein
 
 ## Built with
 
-Plain HTML, CSS, and JavaScript, with a single PHP file that talks to MySQL. There are no dependencies and no build step.
+Plain HTML, CSS, and JavaScript, with a small [Cloudflare Worker](https://developers.cloudflare.com/workers/) for the API and a [D1](https://developers.cloudflare.com/d1/) (SQLite) database. There is no front-end build step.
 
 ## Project structure
 
 ```
-FinalFiles/              The current site
-  index.html             Page markup for both views
-  style.css              Styles
-  app.js                 Front-end logic
-  api.php                JSON API and database access
-  config.example.php     Template for config.php
-OldFiles/                Version 1.0, a static mockup kept for reference
+public/            The site itself; everything here is publicly served
+  index.html       Page markup for both views
+  style.css        Styles
+  app.js           Front-end logic
+src/worker.js      JSON API and database access
+schema.sql         Database table
+wrangler.jsonc     Cloudflare configuration
+FinalFiles/        Previous PHP and MySQL API, kept for reference
+OldFiles/          Version 1.0, a static mockup kept for reference
 ```
 
-## Setup
+## Run locally
 
-You need PHP 7.4 or newer with the `pdo_mysql` extension, and a MySQL or MariaDB database.
-
-1. Create an empty database. The site creates its table on first use.
-2. Copy the config template:
-
-   ```bash
-   cp FinalFiles/config.example.php FinalFiles/config.php
-   ```
-
-3. Fill in the database details in `config.php` and choose a PIN. This file is git-ignored, so keep it out of commits.
-
-### Run locally
+You need Node.js 22 or newer.
 
 ```bash
-php -S localhost:8000 -t FinalFiles
+npm install
+cp .dev.vars.example .dev.vars     # then choose a local PIN in .dev.vars
+npx wrangler d1 execute tip-tracker --local --file=schema.sql
+npm run dev
 ```
 
-Open <http://localhost:8000> and enter your PIN. Use a local database here: free hosts such as InfinityFree generally block outside connections to theirs.
+Open the address it prints. Local data is separate from the live database.
 
-### Deploy to InfinityFree
+## Deploy to Cloudflare
 
-1. Create a database under **Control Panel > MySQL Databases**, and put its details in `config.php`. The host is not `localhost`.
-2. Upload `index.html`, `style.css`, `app.js`, `api.php`, and `config.php` from `FinalFiles/` to the site's `htdocs` folder.
-3. Open the site over HTTPS and enter the PIN.
+1. Sign in and create the database:
+
+   ```bash
+   npx wrangler login
+   npx wrangler d1 create tip-tracker
+   ```
+
+2. Put the printed `database_id` in `wrangler.jsonc`.
+3. Create the table, deploy, and set the PIN:
+
+   ```bash
+   npx wrangler d1 execute tip-tracker --remote --file=schema.sql
+   npm run deploy
+   npx wrangler secret put PIN
+   ```
+
+To deploy on every push, connect the GitHub repository in the Worker's **Settings > Builds**.
+
+### Back up the data
+
+```bash
+npx wrangler d1 export tip-tracker --remote --output=backup.sql
+```
+
+SQL exports are git-ignored because they contain real income data.
 
 ## Security
 
-The shared PIN is the only access control. There are no user accounts and no limit on PIN attempts, so choose a long, hard-to-guess PIN. The PIN is saved in the browser's local storage on each device.
+The shared PIN is the only access control, so choose a long, hard-to-guess one. Requests are limited per IP address to slow down guessing. The PIN is stored as a Cloudflare secret, and in the browser's local storage on each device.
 
 ## Author
 

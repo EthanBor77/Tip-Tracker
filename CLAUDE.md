@@ -1,28 +1,30 @@
 # CLAUDE.md
 
-Tip Tracker: a single-user site for logging daily tips and commission, used mostly on a phone. Vanilla HTML/CSS/JS plus one PHP file and MySQL, hosted on InfinityFree. No framework, package manager, build step, or tests.
+Tip Tracker: a single-user site for logging daily tips and commission, used mostly on a phone. Vanilla HTML/CSS/JS, one Cloudflare Worker, and a D1 (SQLite) database. No framework, front-end build step, or tests.
 
 ## Layout
 
-- `FinalFiles/` is the live site. Make changes here.
-- `OldFiles/` is the v1.0 static mockup, kept for reference. Its header comment lists hourly-rate stats that the current version does not have.
+- `public/` is the live front end. Every file in it is publicly served, so never put secrets or exports there.
+- `src/worker.js` is the API. `wrangler.jsonc` holds the Cloudflare config.
+- `FinalFiles/` is the previous PHP/MySQL API and `OldFiles/` is the v1.0 mockup. Both are reference only.
 
 ## Commands
 
-- Run: `php -S localhost:8000 -t FinalFiles` (needs `FinalFiles/config.php` and a reachable MySQL database)
-- Syntax check: `php -l FinalFiles/api.php` and `node --check FinalFiles/app.js`
-- Deploy: manual upload of the site files to `htdocs`
+- Run: `npm run dev` (needs `.dev.vars` with a `PIN`, and `schema.sql` applied with `npx wrangler d1 execute tip-tracker --local --file=schema.sql`)
+- Check: `node --check public/app.js` and `npx wrangler deploy --dry-run`
+- Deploy: `npm run deploy`, or a push to `main` once Workers Builds is connected
+- `--remote` on a `wrangler d1` command acts on the real data. Export a backup before changing it.
 
 ## Secrets
 
-`FinalFiles/config.php` holds live database credentials and the PIN. It is git-ignored: never commit it or print its values. When adding a config key, add a placeholder to `config.example.php` too.
+The live PIN is a Cloudflare secret named `PIN`; the local one is in `.dev.vars`. `FinalFiles/config.php` holds the old host's credentials. These files and database exports (`*.sql` except `schema.sql`) are git-ignored: never commit them or print their values.
 
 ## How it works
 
-- All requests are `POST api.php` with a JSON body of `{action, pin, ...}`. Actions are `list`, `save`, and `delete`. Errors return `{error}` with an HTTP status.
-- `api.php` checks the PIN on every request before connecting to the database. On a 401, `api()` in `app.js` prompts for the PIN, stores it in localStorage as `tt-pin`, and retries.
+- All requests are `POST /api` with a JSON body of `{action, pin, ...}`. Actions are `list`, `save`, and `delete`. Errors return `{error}` with an HTTP status.
+- The Worker applies the per-IP rate limit, then checks the PIN on every request. On a 401, `api()` in `app.js` prompts for the PIN, stores it in localStorage as `tt-pin`, and retries.
 - The `entries` table has one row per day, keyed by `work_date`. Saving an existing date replaces the whole row.
-- `CREATE TABLE IF NOT EXISTS` runs on every request, but it will not alter an existing table. A new column also needs a manual `ALTER TABLE` on the live database.
+- `schema.sql` only creates the table. A new column also needs an `ALTER TABLE` run against the live database.
 - `app.js` loads every entry once, then computes weekly and yearly totals in the browser. It calls `load()` again after each save or delete.
 - `syncForm()` keeps the form matched to the chosen date: a saved day always shows its saved amounts, because saving replaces the whole row. Call it after changing the date or `entries`.
 - "Tips" means Venmo plus cash. Commission is always reported separately.
@@ -35,4 +37,4 @@ Tip Tracker: a single-user site for logging daily tips and commission, used most
 - `render()` builds rows with `innerHTML`. Escape any free-text field, such as notes, before adding it there.
 - The end of `style.css` overrides earlier `.site-header`, `.tab`, and `.btn` rules. Check both places when changing them.
 - Keep inputs at `font-size: 16px` or larger, or iOS Safari zooms in on focus. The `input[type="date"]` rules are also iOS fixes.
-- Keep PHP compatible with 7.4, and use prepared statements for any query that takes input.
+- Use prepared statements with `.bind()` for any query that takes input.

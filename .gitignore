@@ -1,6 +1,13 @@
-# Real database credentials and PIN. Copy config.example.php to create it.
+# Secrets
 config.php
+.dev.vars
 
+# Database exports contain real income data
+*.sql
+!schema.sql
+
+node_modules/
+.wrangler/
 .DS_Store
 .vscode/
 *.log
