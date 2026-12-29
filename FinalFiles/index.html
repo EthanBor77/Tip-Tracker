@@ -1,0 +1,147 @@
+<!-- Tip Tracker
+ @author: Ethan Borror
+ @version: 2.1
+
+ Two views, switched with the buttons at the top (form is shown first):
+   1. Form  - daily Venmo tips, cash tips, commission, date
+   2. Table - week-by-week breakdown (weekly tips and commission)
+              plus all-time and this-year totals.
+ Data is stored in MySQL through api.php.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tip Tracker</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>Tip Tracker</h1>
+      <nav class="tabs" aria-label="Views">
+        <button type="button" class="tab active" data-view="form">
+          Add tips
+        </button>
+        <button type="button" class="tab" data-view="table">Weekly view</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="view-form" class="view">
+        <form class="tip-form" id="tip-form">
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input type="date" id="date" required />
+            <p id="existing-note" class="note" hidden>
+              You already saved this day. Submitting will replace it.
+            </p>
+          </div>
+          <div class="form-group">
+            <label for="venmo-tips">Venmo tips ($)</label>
+            <input
+              type="number"
+              id="venmo-tips"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="form-group">
+            <label for="cash-tips">Cash tips ($)</label>
+            <input
+              type="number"
+              id="cash-tips"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="form-group">
+            <label for="commission">Commission ($)</label>
+            <input
+              type="number"
+              id="commission"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+            />
+          </div>
+
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+
+          <div id="form-buttons">
+            <button type="reset" id="clear-button" class="btn btn-secondary">
+              Clear
+            </button>
+            <button type="submit" class="btn btn-primary">Save day</button>
+          </div>
+          <button type="button" id="delete-btn" class="btn-link" hidden>
+            Delete this day
+          </button>
+        </form>
+      </section>
+
+      <section id="view-table" class="view" hidden>
+        <div class="card">
+          <div class="week-nav">
+            <button
+              type="button"
+              id="prev-week"
+              class="btn btn-secondary"
+              aria-label="Previous week"
+            >
+              &lsaquo;
+            </button>
+            <div class="week-label"><strong id="week-range"></strong></div>
+            <button
+              type="button"
+              id="next-week"
+              class="btn btn-secondary"
+              aria-label="Next week"
+            >
+              &rsaquo;
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>Venmo</th>
+                  <th>Cash</th>
+                  <th>Comm.</th>
+                </tr>
+              </thead>
+              <tbody id="week-body"></tbody>
+              <tfoot id="week-foot"></tfoot>
+            </table>
+          </div>
+          <p class="note">Tap a day to edit it.</p>
+        </div>
+
+        <div class="card">
+          <h2>This week</h2>
+          <dl class="stats" id="stats"></dl>
+        </div>
+
+        <div class="card">
+          <h2>Totals</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Tips</th>
+                  <th>Commission</th>
+                </tr>
+              </thead>
+              <tbody id="totals-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+<!-- Tip Tracker
+ @author: Ethan Borror
+ @version: 1.0
+ 
+ Description: This is a simple tip tracker for my sister-in-law.
+    There are two parts to this website, the first part is a form where she can input the following information: 
+        - Daily Venmo tips
+        - Daily Cash tips
+        - Daily Commission
+        - Date of the tips
+    The second part is a table that will display the following information: 
+        - Tips per hour
+        - Hourly rate
+        - Gross hourly rate
+        - Range of the week dates (1/1/2026 - 1/7/2026)
+        - Weekly total tips
+        - Weekly total commission
+        - Total tips (all time & this year)
+        - Total commission (all time & this year)
+    
+    total tips and commission for each day, along with the total tips and commission for the week.
+
+    To Navigate between the two parts of the website, there are two buttons at the top of the page. 
+    The first button will take you to the form, and the second button will take you to the table.
+    By default, the form will be displayed when the website is first loaded.
+    
+
+
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tip Tracker</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>Tip Tracker</h1>
+    </header>
+    <main>
+      <form class="tip-form">
+        <div class="form-group">
+          <label for="venmo-tips">Total Venmo Tips:</label>
+          <input type="number" id="venmo-tips" required />
+        </div>
+
+        <div class="form-group">
+          <label for="cash-tips">Total Cash Tips:</label>
+          <input type="number" id="cash-tips" required />
+        </div>
+
+        <div class="form-group">
+          <label for="commission">Total Commission:</label>
+          <input type="number" id="commission" required />
+        </div>
+
+        <div class="form-group">
+          <label for="date">Date:</label>
+          <input type="date" id="date" required />
+        </div>
+
+        <div id="form-buttons">
+          <div class="form-btns">
+            <button
+              type="reset"
+              id="clear-button"
+              class="btn btn-secondary"
+              value="Reset"
+            >
+              Clear
+            </button>
+          </div>
+          <div class="form-btns">
+            <button type="submit" class="btn btn-primary" value="Submit">
+              Submit
+            </button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </body>
+  <footer class="site-footer">
+    <p>&copy; 2026 Tip Tracker. All rights reserved.</p>
+  </footer>
+</html>
