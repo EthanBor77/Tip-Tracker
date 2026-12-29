@@ -24,6 +24,7 @@ public/            The site itself; everything here is publicly served
 src/worker.js      JSON API and database access
 schema.sql         Database table
 wrangler.jsonc     Cloudflare configuration
+ROADMAP.md         Ideas for later
 FinalFiles/        Previous PHP and MySQL API, kept for reference
 OldFiles/          Version 1.0, a static mockup kept for reference
 ```
@@ -59,7 +60,7 @@ Open the address it prints. Local data is separate from the live database.
    npx wrangler secret put PIN
    ```
 
-To deploy on every push, connect the GitHub repository in the Worker's **Settings > Builds**.
+The live site is connected to this repository, so every push to `main` deploys it. For a new copy, set that up in the Worker's **Settings > Builds**.
 
 ### Back up the data
 
@@ -73,7 +74,11 @@ SQL exports are git-ignored because they contain real income data.
 
 ## Security
 
-The shared PIN is the only access control, so choose a long, hard-to-guess one. Requests are limited per IP address to slow down guessing. The PIN is stored as a Cloudflare secret, and in the browser's local storage on each device.
+The shared PIN is the only access control, so choose a long, hard-to-guess one. Requests are limited per IP address to slow down guessing. Plain `http://` requests are redirected to `https://`. The PIN is stored as a Cloudflare secret, and in the browser's local storage on each device.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for features that may be added later.
 
 ## Author
 

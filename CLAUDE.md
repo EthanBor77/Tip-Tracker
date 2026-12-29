@@ -2,18 +2,23 @@
 
 Tip Tracker: a single-user site for logging daily tips and commission, used mostly on a phone. Vanilla HTML/CSS/JS, one Cloudflare Worker, and a D1 (SQLite) database. No framework, front-end build step, or tests.
 
+## Status
+
+Live on Cloudflare since December 2026, for use from January 1, 2027. The old InfinityFree site and its data are not needed. Possible next features are in `ROADMAP.md`; do not start one unless asked.
+
 ## Layout
 
 - `public/` is the live front end. Every file in it is publicly served, so never put secrets or exports there.
-- `src/worker.js` is the API. `wrangler.jsonc` holds the Cloudflare config.
+- `src/worker.js` handles every request: HTTPS redirect, API, and static files. `wrangler.jsonc` holds the Cloudflare config.
 - `FinalFiles/` is the previous PHP/MySQL API and `OldFiles/` is the v1.0 mockup. Both are reference only.
 
 ## Commands
 
 - Run: `npm run dev` (needs `.dev.vars` with a `PIN`, and `schema.sql` applied with `npx wrangler d1 execute tip-tracker --local --file=schema.sql`)
 - Check: `node --check public/app.js` and `npx wrangler deploy --dry-run`
-- Deploy: `npm run deploy`, or a push to `main` once Workers Builds is connected
-- `--remote` on a `wrangler d1` command acts on the real data. Export a backup before changing it.
+- Deploy: a push to `main` updates the live site through Workers Builds. `npm run deploy` deploys the working folder directly.
+- Back up: `npm run backup` saves the live data to a dated, git-ignored `.sql` file.
+- `--remote` on a `wrangler d1` command acts on the real data. Run a backup before changing it.
 
 ## Secrets
 
@@ -25,7 +30,7 @@ The live PIN is a Cloudflare secret named `PIN`; the local one is in `.dev.vars`
 - The Worker runs before static files (`run_worker_first`) so it can redirect `http://` to `https://`, except on localhost. It then serves `public/` through the `ASSETS` binding.
 - For `/api`, the Worker applies the per-IP rate limit, then checks the PIN on every request. On a 401, `api()` in `app.js` prompts for the PIN, stores it in localStorage as `tt-pin`, and retries.
 - The `entries` table has one row per day, keyed by `work_date`. Saving an existing date replaces the whole row.
-- `schema.sql` only creates the table. A new column also needs an `ALTER TABLE` run against the live database.
+- `schema.sql` only creates the table. A new column also needs an `ALTER TABLE` run against the live database, before pushing code that uses the column.
 - `app.js` loads every entry once, then computes weekly and yearly totals in the browser. It calls `load()` again after each save or delete.
 - `syncForm()` keeps the form matched to the chosen date: a saved day always shows its saved amounts, because saving replaces the whole row. Call it after changing the date or `entries`.
 - "Tips" means Venmo plus cash. Commission is always reported separately.
