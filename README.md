@@ -64,8 +64,10 @@ To deploy on every push, connect the GitHub repository in the Worker's **Setting
 ### Back up the data
 
 ```bash
-npx wrangler d1 export tip-tracker --remote --output=backup.sql
+npm run backup
 ```
+
+This saves a dated file such as `backup-2027-01-31.sql` in the project folder. It is short for `npx wrangler d1 export tip-tracker --remote --output=backup.sql`.
 
 SQL exports are git-ignored because they contain real income data.
 
